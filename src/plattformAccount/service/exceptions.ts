@@ -18,26 +18,10 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
 /**
- * Das Modul besteht aus den Klassen für die Fehlerbehandlung bei der Verwaltung
- * von Büchern, z.B. beim DB-Zugriff.
+ * Das Modul besteht aus den Klassen für die Fehlerbehandlung
+ * bei der Verwaltung von PlatformAccounts, z.B. beim Ändern.
  * @packageDocumentation
  */
-
-/**
- * Exception-Klasse für eine bereits existierende ISBN-Nummer.
- */
-export class IsbnExistsException extends HttpException {
-    readonly isbn: string | undefined;
-
-    constructor(isbn: string | undefined) {
-        super(
-            `Die ISBN-Nummer ${isbn} existiert bereits.`,
-            // TODO https://github.com/nestjs/nest/issues/15624 https://github.com/nodejs/node/blob/main/lib/_http_server.js#L159
-            HttpStatus.UNPROCESSABLE_ENTITY,
-        );
-        this.isbn = isbn;
-    }
-}
 
 /**
  * Exception-Klasse für eine ungültige Versionsnummer beim Ändern.

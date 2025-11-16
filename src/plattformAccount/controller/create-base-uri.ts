@@ -20,7 +20,7 @@
 
 import { type Request } from 'express';
 import { nodeConfig } from '../../config/node.js';
-import { BuchService } from '../service/buch-service.js';
+import { PlatformAccountService } from '../service/plattformAccount-service.js';
 
 const port = `:${nodeConfig.port}`;
 
@@ -36,7 +36,7 @@ export const createBaseUri: ({
     const indexLastSlash = basePath.lastIndexOf('/');
     if (indexLastSlash > 0) {
         const idStr = basePath.slice(indexLastSlash + 1);
-        if (BuchService.ID_PATTERN.test(idStr)) {
+        if (PlatformAccountService.ID_PATTERN.test(idStr)) {
             basePath = basePath.slice(0, indexLastSlash);
         }
     }

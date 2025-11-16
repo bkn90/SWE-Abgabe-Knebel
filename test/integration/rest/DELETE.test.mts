@@ -21,6 +21,7 @@ import { getToken } from '../token.mjs';
 // -----------------------------------------------------------------------------
 // T e s t d a t e n
 // -----------------------------------------------------------------------------
+// Eine existierende PlatformAccount-ID zum Löschen
 const id = '50';
 
 // -----------------------------------------------------------------------------
@@ -36,7 +37,7 @@ describe('DELETE /rest', () => {
         tokenUser = await getToken('user', 'p');
     });
 
-    test.concurrent('Vorhandenes Buch loeschen', async () => {
+    test.concurrent('Vorhandenen PlatformAccount loeschen', async () => {
         // given
         const url = `${restURL}/${id}`;
         const headers = new Headers();
@@ -52,7 +53,7 @@ describe('DELETE /rest', () => {
         expect(status).toBe(HttpStatus.NO_CONTENT);
     });
 
-    test.concurrent('Buch loeschen, aber ohne Token', async () => {
+    test.concurrent('PlatformAccount loeschen, aber ohne Token', async () => {
         // given
         const url = `${restURL}/${id}`;
 
@@ -63,35 +64,41 @@ describe('DELETE /rest', () => {
         expect(status).toBe(HttpStatus.UNAUTHORIZED);
     });
 
-    test.concurrent('Buch loeschen, aber mit falschem Token', async () => {
-        // given
-        const url = `${restURL}/${id}`;
-        const headers = new Headers();
-        headers.append(AUTHORIZATION, `${BEARER} FALSCHER_TOKEN`);
+    test.concurrent(
+        'PlatformAccount loeschen, aber mit falschem Token',
+        async () => {
+            // given
+            const url = `${restURL}/${id}`;
+            const headers = new Headers();
+            headers.append(AUTHORIZATION, `${BEARER} FALSCHER_TOKEN`);
 
-        // when
-        const { status } = await fetch(url, {
-            method: DELETE,
-            headers,
-        });
+            // when
+            const { status } = await fetch(url, {
+                method: DELETE,
+                headers,
+            });
 
-        // then
-        expect(status).toBe(HttpStatus.UNAUTHORIZED);
-    });
+            // then
+            expect(status).toBe(HttpStatus.UNAUTHORIZED);
+        },
+    );
 
-    test.concurrent('Vorhandenes Buch als "user" loeschen', async () => {
-        // given
-        const url = `${restURL}/60`;
-        const headers = new Headers();
-        headers.append(AUTHORIZATION, `${BEARER} ${tokenUser}`);
+    test.concurrent(
+        'Vorhandenen PlatformAccount als "user" loeschen',
+        async () => {
+            // given
+            const url = `${restURL}/60`;
+            const headers = new Headers();
+            headers.append(AUTHORIZATION, `${BEARER} ${tokenUser}`);
 
-        // when
-        const { status } = await fetch(url, {
-            method: DELETE,
-            headers,
-        });
+            // when
+            const { status } = await fetch(url, {
+                method: DELETE,
+                headers,
+            });
 
-        // then
-        expect(status).toBe(HttpStatus.FORBIDDEN);
-    });
+            // then
+            expect(status).toBe(HttpStatus.FORBIDDEN);
+        },
+    );
 });

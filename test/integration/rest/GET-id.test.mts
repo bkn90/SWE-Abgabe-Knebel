@@ -34,9 +34,10 @@ import { CONTENT_TYPE, IF_NONE_MATCH, restURL } from '../constants.mjs';
 // -----------------------------------------------------------------------------
 // T e s t d a t e n
 // -----------------------------------------------------------------------------
-const ids = [1, 20];
-const idNichtVorhanden = 999999;
-const idsETag = [1, 20];
+// 1 existiert, 99 existiert nicht (siehe Seed-Daten)
+const ids = [1];
+const idNichtVorhanden = 99;
+const idsETag = [1];
 const idFalsch = 'xy';
 
 // -----------------------------------------------------------------------------
@@ -44,35 +45,41 @@ const idFalsch = 'xy';
 // -----------------------------------------------------------------------------
 // Test-Suite
 describe('GET /rest/:id', () => {
-    test.concurrent.each(ids)('Buch zu vorhandener ID %i', async (id) => {
-        // given
-        const url = `${restURL}/${id}`;
+    test.concurrent.each(ids)(
+        'PlatformAccount zu vorhandener ID %i',
+        async (id) => {
+            // given
+            const url = `${restURL}/${id}`;
 
-        // when
-        const response = await fetch(url);
-        const { status, headers } = response;
+            // when
+            const response = await fetch(url);
+            const { status, headers } = response;
 
-        // then
-        expect(status).toBe(HttpStatus.OK);
-        expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
+            // then
+            expect(status).toBe(HttpStatus.OK);
+            expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
 
-        const body = (await response.json()) as { id: number };
+            const body = (await response.json()) as { id: number };
 
-        expect(body.id).toBe(id);
-    });
+            expect(body.id).toBe(id);
+        },
+    );
 
-    test.concurrent('Kein Buch zu nicht-vorhandener ID', async () => {
-        // given
-        const url = `${restURL}/${idNichtVorhanden}`;
+    test.concurrent(
+        'Kein PlatformAccount zu nicht-vorhandener ID',
+        async () => {
+            // given
+            const url = `${restURL}/${idNichtVorhanden}`;
 
-        // when
-        const { status } = await fetch(url);
+            // when
+            const { status } = await fetch(url);
 
-        // then
-        expect(status).toBe(HttpStatus.NOT_FOUND);
-    });
+            // then
+            expect(status).toBe(HttpStatus.NOT_FOUND);
+        },
+    );
 
-    test.concurrent('Kein Buch zu falscher ID', async () => {
+    test.concurrent('Kein PlatformAccount zu falscher ID', async () => {
         // given
         const url = `${restURL}/${idFalsch}`;
 
@@ -84,7 +91,7 @@ describe('GET /rest/:id', () => {
     });
 
     test.concurrent.each(idsETag)(
-        'Buch zu ID %i mit If-None-Match',
+        'PlatformAccount zu ID %i mit If-None-Match',
         async (id) => {
             // given
             const url = `${restURL}/${id}`;

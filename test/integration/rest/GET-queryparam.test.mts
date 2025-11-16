@@ -14,98 +14,23 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 import { HttpStatus } from '@nestjs/common';
-import BigNumber from 'bignumber.js';
 import { describe, expect, test } from 'vitest';
-import { type Page } from '../../../src/buch/controller/page.js';
 import { CONTENT_TYPE, restURL } from '../constants.mjs';
-import { Buch } from '../../../src/generated/prisma/client.js';
-import { BuchMitTitel } from '../../../src/buch/service/buch-service.js';
 
 // -----------------------------------------------------------------------------
 // T e s t d a t e n
 // -----------------------------------------------------------------------------
-const titelArray = ['a', 'l', 't'];
-const titelNichtVorhanden = ['xxx', 'yyy', 'zzz'];
-const isbns = ['978-3-897-22583-1', '978-3-827-31552-6', '978-0-201-63361-0'];
-const ratingMin = [3, 4];
-const preisMax = [33.5, 66.6];
-const schlagwoerter = ['javascript', 'typescript'];
-const schlagwoerterNichtVorhanden = ['csharp', 'cobol'];
+const displayNameVorhanden = 'a';
+const displayNameNichtVorhanden = '__PLATFORM_ACCOUNT_NOT_EXISTING__';
 
 // -----------------------------------------------------------------------------
 // T e s t s
 // -----------------------------------------------------------------------------
 // Test-Suite
-describe('GET /rest', () => {
-    test.concurrent('Alle Buecher', async () => {
+describe('GET /rest mit Query-Parametern für PlatformAccount', () => {
+    test.concurrent('Alle PlatformAccounts ohne Suchparameter', async () => {
         // given
-
-        // when
-        const response = await fetch(restURL);
-        const { status, headers } = response;
-
-        // then
-        expect(status).toBe(HttpStatus.OK);
-        expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
-
-        const body = (await response.json()) as Page<Buch>;
-
-        body.content
-            .map((buch) => buch.id)
-            .forEach((id) => {
-                expect(id).toBeDefined();
-            });
-    });
-
-    test.concurrent.each(titelArray)(
-        'Buecher mit Teil-Titel %s suchen',
-        async (titel) => {
-            // given
-            const params = new URLSearchParams({ titel });
-            const url = `${restURL}?${params}`;
-
-            // when
-            const response = await fetch(url);
-            const { status, headers } = response;
-
-            // then
-            expect(status).toBe(HttpStatus.OK);
-            expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
-
-            const body = (await response.json()) as Page<BuchMitTitel>;
-
-            expect(body).toBeDefined();
-
-            // Jedes Buch hat einen Titel mit dem Teilstring
-            body.content
-                .map((buch) => buch.titel)
-                .forEach((t) =>
-                    expect(t?.titel?.toLowerCase()).toStrictEqual(
-                        expect.stringContaining(titel),
-                    ),
-                );
-        },
-    );
-
-    test.concurrent.each(titelNichtVorhanden)(
-        'Buecher zu nicht vorhandenem Teil-Titel %s suchen',
-        async (titel) => {
-            // given
-            const params = new URLSearchParams({ titel });
-            const url = `${restURL}?${params}`;
-
-            // when
-            const { status } = await fetch(url);
-
-            // then
-            expect(status).toBe(HttpStatus.NOT_FOUND);
-        },
-    );
-
-    test.concurrent.each(isbns)('Buch mit ISBN %s suchen', async (isbn) => {
-        // given
-        const params = new URLSearchParams({ isbn });
-        const url = `${restURL}?${params}`;
+        const url = restURL;
 
         // when
         const response = await fetch(url);
@@ -115,26 +40,20 @@ describe('GET /rest', () => {
         expect(status).toBe(HttpStatus.OK);
         expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
 
-        const body = (await response.json()) as Page<Buch>;
+        const body = (await response.json()) as any;
 
         expect(body).toBeDefined();
-
-        // 1 Buch mit der ISBN
-        const buecher = body.content;
-
-        expect(buecher).toHaveLength(1);
-
-        const [buch] = buecher;
-        const isbnFound = buch?.isbn;
-
-        expect(isbnFound).toBe(isbn);
+        expect(body.content).toBeDefined();
+        expect(Array.isArray(body.content)).toBe(true);
     });
 
-    test.concurrent.each(ratingMin)(
-        'Buecher mit Mindest-"rating" %i suchen',
-        async (rating) => {
+    test.concurrent(
+        'PlatformAccounts mit Teilstring im "displayName"',
+        async () => {
             // given
-            const params = new URLSearchParams({ rating: rating.toString() });
+            const params = new URLSearchParams({
+                displayName: displayNameVorhanden,
+            });
             const url = `${restURL}?${params}`;
 
             // when
@@ -145,76 +64,20 @@ describe('GET /rest', () => {
             expect(status).toBe(HttpStatus.OK);
             expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
 
-            const body = (await response.json()) as Page<Buch>;
+            const body = (await response.json()) as any;
 
-            // Jedes Buch hat eine Bewertung >= rating
-            body.content
-                .map((buch) => buch.rating)
-                .forEach((r) => expect(r).toBeGreaterThanOrEqual(rating));
-        },
-    );
-
-    test.concurrent.each(preisMax)(
-        'Buecher mit max. Preis %d suchen',
-        async (preis) => {
-            // given
-            const params = new URLSearchParams({ preis: preis.toString() });
-            const url = `${restURL}?${params}`;
-
-            // when
-            const response = await fetch(url);
-            const { status, headers } = response;
-
-            // then
-            expect(status).toBe(HttpStatus.OK);
-            expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
-
-            const body = (await response.json()) as Page<Buch>;
-
-            // Jedes Buch hat einen Preis <= preis
-            body.content
-                .map((buch) => BigNumber(buch?.preis?.toString() ?? 0))
-                .forEach((p) =>
-                    expect(p.isLessThanOrEqualTo(BigNumber(preis))).toBe(true),
-                );
-        },
-    );
-
-    test.concurrent.each(schlagwoerter)(
-        'Mind. 1 Buch mit Schlagwort %s',
-        async (schlagwort) => {
-            // given
-            const params = new URLSearchParams({ [schlagwort]: 'true' });
-            const url = `${restURL}?${params}`;
-
-            // when
-            const response = await fetch(url);
-            const { status, headers } = response;
-
-            // then
-            expect(status).toBe(HttpStatus.OK);
-            expect(headers.get(CONTENT_TYPE)).toMatch(/json/iu);
-
-            const body = (await response.json()) as Page<Buch>;
-
-            // JSON-Array mit mind. 1 JSON-Objekt
             expect(body).toBeDefined();
-
-            // Jedes Buch hat im Array der Schlagwoerter z.B. "javascript"
-            body.content
-                .map((buch) => buch.schlagwoerter)
-                .forEach((schlagwoerter) =>
-                    expect(schlagwoerter).toStrictEqual(
-                        expect.arrayContaining([schlagwort.toUpperCase()]),
-                    ),
-                );
+            expect(Array.isArray(body.content)).toBe(true);
         },
     );
 
-    test.concurrent.each(schlagwoerterNichtVorhanden)(
-        'Keine Buecher zu einem nicht vorhandenen Schlagwort',
-        async (schlagwort) => {
-            const params = new URLSearchParams({ [schlagwort]: 'true' });
+    test.concurrent(
+        'Keine PlatformAccounts zum nicht vorhandenen "displayName"',
+        async () => {
+            // given
+            const params = new URLSearchParams({
+                displayName: displayNameNichtVorhanden,
+            });
             const url = `${restURL}?${params}`;
 
             // when
@@ -226,7 +89,7 @@ describe('GET /rest', () => {
     );
 
     test.concurrent(
-        'Keine Buecher zu einer nicht-vorhandenen Property',
+        'Keine PlatformAccounts zu einer nicht-vorhandenen Property',
         async () => {
             // given
             const params = new URLSearchParams({ foo: 'bar' });

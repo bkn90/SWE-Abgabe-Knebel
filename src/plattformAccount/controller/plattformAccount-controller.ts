@@ -24,13 +24,11 @@ import {
     Get,
     Headers,
     HttpStatus,
-    NotFoundException,
     Param,
     ParseIntPipe,
     Query,
     Req,
     Res,
-    StreamableFile,
     UseInterceptors,
 } from '@nestjs/common';
 import {
@@ -46,61 +44,36 @@ import {
 import { type Request, type Response } from 'express';
 import { Public } from 'nest-keycloak-connect';
 import { paths } from '../../config/paths.js';
-import { Buchart } from '../../generated/prisma/enums.js';
+import { type PlatformAccountModel } from '../../generated/prisma/models/PlatformAccount.js';
 import { getLogger } from '../../logger/logger.js';
 import { ResponseTimeInterceptor } from '../../logger/response-time.js';
-import {
-    type BuchMitTitel,
-    BuchMitTitelUndAbbildungen,
-    BuchService,
-} from '../service/buch-service.js';
 import { createPageable } from '../service/pageable.js';
+import { PlatformAccountService } from '../service/plattformAccount-service.js';
 import { type Suchparameter } from '../service/suchparameter.js';
 import { createPage, Page } from './page.js';
 
 /**
- * Klasse für `BuchGetController`, um Queries in _OpenAPI_ bzw. Swagger zu
- * formulieren. `BuchController` hat dieselben Properties wie die Basisklasse
- * `Buch` - allerdings mit dem Unterschied, dass diese Properties beim Ableiten
+ * Klasse für `PlatformAccountQuery`, um Queries in _OpenAPI_ bzw. Swagger zu
+ * formulieren. `PlatformAccountQuery` hat dieselben Properties wie die Basisklasse
+ * `PlatformAccount` - allerdings mit dem Unterschied, dass diese Properties beim Ableiten
  * so überschrieben sind, dass sie auch nicht gesetzt bzw. undefined sein
  * dürfen, damit die Queries flexibel formuliert werden können. Deshalb ist auch
  * immer der zusätzliche Typ undefined erforderlich.
  * Außerdem muss noch `string` statt `Date` verwendet werden, weil es in OpenAPI
  * den Typ Date nicht gibt.
  */
-export class BuchQuery implements Suchparameter {
+export class PlatformAccountQuery implements Suchparameter {
     @ApiProperty({ required: false })
-    declare readonly isbn?: string;
+    declare readonly displayName?: string;
 
     @ApiProperty({ required: false })
-    declare readonly rating?: number;
+    declare readonly ownerEmail?: string;
 
     @ApiProperty({ required: false })
-    declare readonly art?: Buchart;
+    declare readonly createdAt?: string;
 
     @ApiProperty({ required: false })
-    declare readonly preis?: number;
-
-    @ApiProperty({ required: false })
-    declare readonly rabatt?: number;
-
-    @ApiProperty({ required: false })
-    declare readonly lieferbar?: boolean;
-
-    @ApiProperty({ required: false })
-    declare readonly datum?: string;
-
-    @ApiProperty({ required: false })
-    declare readonly homepage?: string;
-
-    @ApiProperty({ required: false })
-    declare readonly javascript?: string;
-
-    @ApiProperty({ required: false })
-    declare readonly typescript?: string;
-
-    @ApiProperty({ required: false })
-    declare readonly titel?: string;
+    declare readonly updatedAt?: string;
 
     @ApiProperty({ required: false })
     declare size?: string;
@@ -115,41 +88,41 @@ export class BuchQuery implements Suchparameter {
 export type CountResult = Record<'count', number>;
 
 /**
- * Die Controller-Klasse für die Verwaltung von Bücher.
+ * Die Controller-Klasse für die Verwaltung von PlatformAccounts.
  */
 // Decorator in TypeScript, zur Standardisierung in ES vorgeschlagen (stage 3)
 // https://devblogs.microsoft.com/typescript/announcing-typescript-5-0-beta/#decorators
 // https://github.com/tc39/proposal-decorators
 @Controller(paths.rest)
 @UseInterceptors(ResponseTimeInterceptor)
-@ApiTags('Buch REST-API')
+@ApiTags('PlatformAccount REST-API')
 // @ApiBearerAuth()
 // Klassen ab ES 2015
-export class BuchController {
+export class PlatformAccountController {
     // readonly in TypeScript, vgl. C#
     // private ab ES 2019
-    readonly #service: BuchService;
+    readonly #service: PlatformAccountService;
 
-    readonly #logger = getLogger(BuchController.name);
+    readonly #logger = getLogger(PlatformAccountController.name);
 
     // Dependency Injection (DI) bzw. Constructor Injection
-    // constructor(private readonly service: BuchService) {}
+    // constructor(private readonly service: PlatformAccountService) {}
     // https://github.com/tc39/proposal-type-annotations#omitted-typescript-specific-features-that-generate-code
-    constructor(service: BuchService) {
+    constructor(service: PlatformAccountService) {
         this.#service = service;
     }
 
     /**
-     * Ein Buch wird asynchron anhand seiner ID als Pfadparameter gesucht.
+     * Ein PlatformAccount wird asynchron anhand seiner ID als Pfadparameter gesucht.
      *
-     * Falls es ein solches Buch gibt und `If-None-Match` im Request-Header
-     * auf die aktuelle Version des Buches gesetzt war, wird der Statuscode
+     * Falls es ein solchen PlatformAccount gibt und `If-None-Match` im Request-Header
+     * auf die aktuelle Version gesetzt war, wird der Statuscode
      * `304` (`Not Modified`) zurückgeliefert. Falls `If-None-Match` nicht
-     * gesetzt ist oder eine veraltete Version enthält, wird das gefundene
-     * Buch im Rumpf des Response als JSON-Datensatz mit Atom-Links für HATEOAS
+     * gesetzt ist oder eine veraltete Version enthält, wird der gefundene
+     * Datensatz im Rumpf des Response als JSON-Datensatz mit Atom-Links für HATEOAS
      * und dem Statuscode `200` (`OK`) zurückgeliefert.
      *
-     * Falls es kein Buch zur angegebenen ID gibt, wird der Statuscode `404`
+     * Falls es kein PlatformAccount zur angegebenen ID gibt, wird der Statuscode `404`
      * (`Not Found`) zurückgeliefert.
      *
      * @param id Pfad-Parameter `id`
@@ -162,7 +135,7 @@ export class BuchController {
     // eslint-disable-next-line max-params
     @Get(':id')
     @Public()
-    @ApiOperation({ summary: 'Suche mit der Buch-ID' })
+    @ApiOperation({ summary: 'Suche mit der PlatformAccount-ID' })
     @ApiParam({
         name: 'id',
         description: 'Z.B. 1',
@@ -172,11 +145,13 @@ export class BuchController {
         description: 'Header für bedingte GET-Requests, z.B. "0"',
         required: false,
     })
-    @ApiOkResponse({ description: 'Das Buch wurde gefunden' })
-    @ApiNotFoundResponse({ description: 'Kein Buch zur ID gefunden' })
+    @ApiOkResponse({ description: 'Der PlatformAccount wurde gefunden' })
+    @ApiNotFoundResponse({
+        description: 'Kein PlatformAccount zur ID gefunden',
+    })
     @ApiResponse({
         status: HttpStatus.NOT_MODIFIED,
-        description: 'Das Buch wurde bereits heruntergeladen',
+        description: 'Der PlatformAccount wurde bereits heruntergeladen',
     })
     async getById(
         @Param(
@@ -187,7 +162,7 @@ export class BuchController {
         @Req() req: Request,
         @Headers('If-None-Match') version: string | undefined,
         @Res() res: Response,
-    ): Promise<Response<BuchMitTitelUndAbbildungen>> {
+    ): Promise<Response<PlatformAccountModel>> {
         // https://getpino.io/#/docs/api?id=message-string
         this.#logger.debug('getById: id=%d, version=%s', id, version ?? '-1');
 
@@ -196,11 +171,11 @@ export class BuchController {
             return res.sendStatus(HttpStatus.NOT_ACCEPTABLE);
         }
 
-        const buch = await this.#service.findById({ id });
-        this.#logger.debug('getById(): buch=%o', buch);
+        const account = await this.#service.findById({ id });
+        this.#logger.debug('getById(): account=%o', account);
 
         // ETags
-        const versionDb = buch.version;
+        const versionDb = account.updatedAt?.getTime?.() ?? -1;
         if (version === `"${versionDb}"`) {
             this.#logger.debug('getById: NOT_MODIFIED');
             return res.sendStatus(HttpStatus.NOT_MODIFIED);
@@ -208,20 +183,20 @@ export class BuchController {
         this.#logger.debug('getById: versionDb=%d', versionDb ?? -1);
         res.header('ETag', `"${versionDb}"`);
 
-        this.#logger.debug('getById: buch=%o', buch);
-        return res.json(buch);
+        this.#logger.debug('getById: account=%o', account);
+        return res.json(account);
     }
 
     /**
-     * Bücher werden mit Query-Parametern asynchron gesucht. Falls es mindestens
-     * ein solches Buch gibt, wird der Statuscode `200` (`OK`) gesetzt. Im Rumpf
-     * des Response ist das JSON-Array mit den gefundenen Büchern, die jeweils
+     * PlatformAccounts werden mit Query-Parametern asynchron gesucht. Falls es mindestens
+     * einen solchen Datensatz gibt, wird der Statuscode `200` (`OK`) gesetzt.
+     * Im Rumpf des Response ist das JSON-Array mit den gefundenen Datensätzen, die jeweils
      * um Atom-Links für HATEOAS ergänzt sind.
      *
-     * Falls es kein Buch zu den Suchparameter gibt, wird der Statuscode `404`
+     * Falls es keinen Datensatz zu den Suchparameter gibt, wird der Statuscode `404`
      * (`Not Found`) gesetzt.
      *
-     * Falls es keine Query-Parameter gibt, werden alle Bücher ermittelt.
+     * Falls es keine Query-Parameter gibt, werden alle Datensätze ermittelt.
      *
      * @param query Query-Parameter von Express.
      * @param req Request-Objekt von Express.
@@ -231,12 +206,14 @@ export class BuchController {
     @Get()
     @Public()
     @ApiOperation({ summary: 'Suche mit Suchparameter' })
-    @ApiOkResponse({ description: 'Eine evtl. leere Liste mit Büchern' })
+    @ApiOkResponse({
+        description: 'Eine evtl. leere Liste mit PlatformAccounts',
+    })
     async get(
-        @Query() query: BuchQuery,
+        @Query() query: PlatformAccountQuery,
         @Req() req: Request,
         @Res() res: Response,
-    ): Promise<Response<Page<Readonly<BuchMitTitel>> | CountResult>> {
+    ): Promise<Response<Page<Readonly<PlatformAccountModel>> | CountResult>> {
         this.#logger.debug('get: query=%o', query);
 
         if (req.accepts(['json', 'html']) === false) {
@@ -260,7 +237,7 @@ export class BuchController {
             size ?? 'undefined',
         );
 
-        const keys = Object.keys(query) as (keyof BuchQuery)[];
+        const keys = Object.keys(query) as (keyof PlatformAccountQuery)[];
         keys.forEach((key) => {
             if (query[key] === undefined) {
                 delete query[key];
@@ -269,51 +246,10 @@ export class BuchController {
         this.#logger.debug('get: query=%o', query);
 
         const pageable = createPageable({ number: page, size });
-        const buecherSlice = await this.#service.find(query, pageable); // NOSONAR
-        const buchPage = createPage(buecherSlice, pageable);
-        this.#logger.debug('get: buchPage=%o', buchPage);
+        const accountsSlice = await this.#service.find(query, pageable); // NOSONAR
+        const accountPage = createPage(accountsSlice, pageable);
+        this.#logger.debug('get: accountPage=%o', accountPage);
 
-        return res.json(buchPage).send();
-    }
-
-    /**
-     * Zu einem Buch mit gegebener ID wird die zugehörige Binärdatei, z.B.
-     * ein Bild oder ein Video, heruntergeladen.
-     *
-     * @param idStr Pfad-Parameter `id`.
-     * @param res Leeres Response-Objekt von Express.
-     * @returns Leeres Promise-Objekt.
-     */
-    @Get('/file/:id')
-    @Public()
-    @ApiOperation({ description: 'Suche nach Datei mit der Buch-ID' })
-    @ApiParam({
-        name: 'id',
-        description: 'Z.B. 1',
-    })
-    @ApiNotFoundResponse({ description: 'Keine Datei zur Buch-ID gefunden' })
-    @ApiOkResponse({ description: 'Die Datei wurde gefunden' })
-    async getFileById(
-        @Param('id') idStr: string,
-        @Res({ passthrough: true }) res: Response,
-    ): Promise<StreamableFile> {
-        this.#logger.debug('getFileById: buchId:%s', idStr);
-
-        const id = Number(idStr);
-        if (!Number.isInteger(id)) {
-            this.#logger.debug('getById: not isInteger()');
-            throw new NotFoundException(`Die Buch-ID ${idStr} ist ungueltig.`);
-        }
-
-        const buchFile = await this.#service.findFileByBuchId(id);
-        if (buchFile?.data === undefined) {
-            throw new NotFoundException('Keine Datei gefunden.');
-        }
-
-        // https://docs.nestjs.com/techniques/streaming-files
-        res.contentType(buchFile.mimetype ?? 'image/png').set({
-            'Content-Disposition': `inline; filename="${buchFile.filename}"`, // eslint-disable-line @typescript-eslint/naming-convention
-        });
-        return new StreamableFile(buchFile.data);
+        return res.json(accountPage).send();
     }
 }

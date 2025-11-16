@@ -19,7 +19,7 @@ import { expect } from 'https://jslib.k6.io/k6-testing/0.5.0/index.js';
 import { sleep } from 'k6';
 import { type Options } from 'k6/options';
 // @ts-expect-error k6 verwendet esbuild fuer "Type Stripping": import mit "".js" funktioniert nicht
-import { BuchDTO } from '../../src/buch/controller/buch-dto.ts';
+import { BuchDTO } from '../../src/plattformAccount/controller/plattformAccount-dto.js';
 // @ts-expect-error k6 verwendet esbuild fuer "Type Stripping": import mit "".js" funktioniert nicht
 import { generateISBN } from './isbn_generate.ts';
 

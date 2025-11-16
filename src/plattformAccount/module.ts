@@ -16,12 +16,12 @@
 import { Module } from '@nestjs/common';
 import { MailModule } from '../mail/module.js';
 import { KeycloakModule } from '../security/keycloak/module.js';
-import { BuchController } from './controller/buch-controller.js';
-import { BuchWriteController } from './controller/buch-write-controller.js';
+import { BuchController } from './controller/plattformAccount-controller.js';
+import { BuchWriteController } from './controller/plattformAccount-write-controller.js';
 import { BuchMutationResolver } from './resolver/mutation.js';
 import { BuchQueryResolver } from './resolver/query.js';
-import { BuchService } from './service/buch-service.js';
-import { BuchWriteService } from './service/buch-write-service.js';
+import { BuchService } from './service/plattformAccount-service.js';
+import { BuchWriteService } from './service/plattformAccount-write-service.js';
 import { PrismaService } from './service/prisma-service.js';
 import { WhereBuilder } from './service/where-builder.js';
 
