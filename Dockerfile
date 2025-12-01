@@ -164,6 +164,7 @@ COPY --chown=node:node package.json .env ./
 COPY --from=dependencies --chown=node:node /home/node/node_modules ./node_modules
 COPY --from=dist --chown=node:node /home/node/dist ./dist
 COPY --chown=node:node src/config/resources ./dist/config/resources
+COPY --chown=node:node src/config/resources/postgresql/certificate.cer src/config/resources/postgresql/certificate.cer
 
 EXPOSE 3000
 

@@ -366,7 +366,7 @@ erstellt wurde, kann man mit _Hadolint_ überprüfen.
 ```shell
     # Debian Trixie (13) slim
     Get-Content Dockerfile | docker run --rm --interactive hadolint/hadolint:v2.13.1-beta4-debian
-    docker build --tag juergenzimmermann/buch:2025.10.1-trixie .
+    docker build --tag bastianknebel/plattformaccount:2025.10.1-trixie .
 
     # Alpine
     Get-Content Dockerfile.alpine | docker run --rm --interactive hadolint/hadolint:v2.13.1-beta4-debian
@@ -389,7 +389,7 @@ Mit dem Unterkommando `history` kann man ein Docker-Image und die einzelnen Laye
 inspizieren:
 
 ```shell
-    docker history juergenzimmermann/buch:2025.10.1-trixie
+    docker history bastianknebel/plattformaccount:2025.10.1-trixie
     docker history juergenzimmermann/buch:2025.10.1-alpine
 ```
 
@@ -399,7 +399,7 @@ Mit dem Unterkommando `inspect` kann man die Metadaten, z.B. Labels, zu einem
 Image inspizieren:
 
 ```shell
-    docker inspect juergenzimmermann/buch:2025.10.1-trixie
+    docker inspect bastianknebel/plattformaccount:2025.10.1-trixie
     docker inspect juergenzimmermann/buch:2025.10.1-alpine
 ```
 
@@ -410,7 +410,7 @@ inspizieren, welche Bestandteilen in einem Docker-Images enthalten sind, z.B.
 npm-Packages oder Debian-Packages.
 
 ```shell
-    docker sbom juergenzimmermann/buch:2025.10.1-trixie
+    docker sbom bastianknebel/plattformaccount:2025.10.1-trixie
     docker sbom juergenzimmermann/buch:2025.10.1-alpine
 ```
 

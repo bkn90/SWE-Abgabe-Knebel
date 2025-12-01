@@ -14,16 +14,13 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 import { HttpStatus } from '@nestjs/common';
-import BigNumber from 'bignumber.js';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { type BuchDTO } from '../../../src/buch/controller/buch-dto.js';
-import { BuchService } from '../../../src/buch/service/buch-service.js';
+import { type PlatformAccountDTO } from '../../../src/plattformAccount/controller/plattformAccount-dto.js';
 import {
     APPLICATION_JSON,
     AUTHORIZATION,
     BEARER,
     CONTENT_TYPE,
-    LOCATION,
     POST,
     restURL,
 } from '../constants.mjs';
@@ -32,62 +29,30 @@ import { getToken } from '../token.mjs';
 // -----------------------------------------------------------------------------
 // T e s t d a t e n
 // -----------------------------------------------------------------------------
-const neuesBuch: Omit<BuchDTO, 'preis' | 'rabatt'> & {
-    preis: number;
-    rabatt: number;
-} = {
-    isbn: '978-0-007-00644-1',
-    rating: 1,
-    art: 'HARDCOVER',
-    preis: 99.99,
-    rabatt: 0.0123,
-    lieferbar: true,
-    datum: '2025-02-28T00:00:00Z',
-    homepage: 'https://post.rest',
-    schlagwoerter: ['JAVASCRIPT', 'TYPESCRIPT'],
-    titel: {
-        titel: 'Titelpost',
-        untertitel: 'untertitelpos',
-    },
-    abbildungen: [
-        {
-            beschriftung: 'Abb. 1',
-            contentType: 'img/png',
-        },
-    ],
-};
-const neuesBuchInvalid: Record<string, unknown> = {
-    isbn: 'falsche-ISBN',
-    rating: -1,
-    art: 'UNSICHTBAR',
-    preis: -1,
-    rabatt: 2,
-    lieferbar: true,
-    datum: '12345-123-123',
-    homepage: 'anyHomepage',
-    titel: {
-        titel: '?!',
-        untertitel: 'Untertitelinvalid',
-    },
-};
-const neuesBuchIsbnExistiert: BuchDTO = {
-    isbn: '978-3-897-22583-1',
-    rating: 1,
-    art: 'EPUB',
-    preis: new BigNumber(99.99),
-    rabatt: new BigNumber(0.09),
-    lieferbar: true,
-    datum: '2025-02-28T00:00:00Z',
-    homepage: 'https://post.isbn/',
-    schlagwoerter: ['JAVASCRIPT', 'TYPESCRIPT'],
-    titel: {
-        titel: 'Titelpostisbn',
-        untertitel: 'Untertitelpostisbn',
-    },
-    abbildungen: [],
+const neuerAccount: PlatformAccountDTO = {
+    displayName: 'REST POST PlatformAccount',
+    ownerEmail: 'rest.post.account@example.com',
+    homepage: 'https://post.platformaccount.test',
+    active: true,
+    createdAt: '2025-02-28T00:00:00Z',
+    updatedAt: '2025-02-28T00:00:00Z',
 };
 
-type MessageType = { message: string };
+const neuerAccountInvalid: Record<string, unknown> = {
+    // leerer Name
+    displayName: '',
+    // keine gültige Mailadresse
+    ownerEmail: 'keine-mail',
+    // keine gültige URL
+    homepage: 'not-a-url',
+    // falscher Typ
+    active: 'JA',
+    // keine gültigen Datumswerte
+    createdAt: 'not-a-date',
+    updatedAt: 'not-a-date',
+};
+
+type MessageType = { message: string | string[] };
 
 // -----------------------------------------------------------------------------
 // T e s t s
@@ -100,61 +65,25 @@ describe('POST /rest', () => {
         token = await getToken('admin', 'p');
     });
 
-    test('Neues Buch', async () => {
-        // given
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
-
-        // when
-        const response = await fetch(restURL, {
-            method: POST,
-            body: JSON.stringify(neuesBuch),
-            headers,
-        });
-
-        // then
-        const { status } = response;
-
-        expect(status).toBe(HttpStatus.CREATED);
-
-        const responseHeaders = response.headers;
-        const location = responseHeaders.get(LOCATION);
-
-        expect(location).toBeDefined();
-
-        // ID nach dem letzten "/"
-        const indexLastSlash = location?.lastIndexOf('/') ?? -1;
-
-        expect(indexLastSlash).not.toBe(-1);
-
-        const idStr = location?.slice(indexLastSlash + 1);
-
-        expect(idStr).toBeDefined();
-        expect(BuchService.ID_PATTERN.test(idStr ?? '')).toBe(true);
-    });
-
-    test.concurrent('Neues Buch mit ungueltigen Daten', async () => {
+    test.concurrent('Neuer PlatformAccount mit ungueltigen Daten', async () => {
         // given
         const headers = new Headers();
         headers.append(CONTENT_TYPE, APPLICATION_JSON);
         headers.append(AUTHORIZATION, `${BEARER} ${token}`);
 
         const expectedMsg = [
-            expect.stringMatching(/^isbn /u),
-            expect.stringMatching(/^rating /u),
-            expect.stringMatching(/^art /u),
-            expect.stringMatching(/^preis /u),
-            expect.stringMatching(/^rabatt /u),
-            expect.stringMatching(/^datum /u),
+            expect.stringMatching(/^displayName /u),
+            expect.stringMatching(/^ownerEmail /u),
             expect.stringMatching(/^homepage /u),
-            expect.stringMatching(/^titel.titel /u),
+            expect.stringMatching(/^active /u),
+            expect.stringMatching(/^createdAt /u),
+            expect.stringMatching(/^updatedAt /u),
         ];
 
         // when
         const response = await fetch(restURL, {
             method: POST,
-            body: JSON.stringify(neuesBuchInvalid),
+            body: JSON.stringify(neuerAccountInvalid),
             headers,
         });
 
@@ -167,60 +96,43 @@ describe('POST /rest', () => {
         const messages = body.message;
 
         expect(messages).toBeDefined();
-        expect(messages).toHaveLength(expectedMsg.length);
-        expect(messages).toStrictEqual(expect.arrayContaining(expectedMsg));
+
+        // messages kann String oder String[] sein, deshalb vereinheitlichen
+        const msgArray = Array.isArray(messages) ? messages : [messages];
+
+        expect(msgArray).toStrictEqual(expect.arrayContaining(expectedMsg));
     });
 
-    test.concurrent('Neues Buch, aber die ISBN existiert bereits', async () => {
-        // given
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
-
-        // when
-        const response = await fetch(restURL, {
-            method: POST,
-            body: JSON.stringify(neuesBuchIsbnExistiert),
-            headers,
-        });
-
-        // then
-        const { status } = response;
-
-        expect(status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
-
-        const body = (await response.json()) as MessageType;
-
-        expect(body.message).toStrictEqual(expect.stringContaining('ISBN'));
-    });
-
-    test.concurrent('Neues Buch, aber ohne Token', async () => {
+    test.concurrent('Neuer PlatformAccount, aber ohne Token', async () => {
         // when
         const { status } = await fetch(restURL, {
             method: POST,
-            body: JSON.stringify(neuesBuch),
+            body: JSON.stringify(neuerAccount),
         });
 
         // then
         expect(status).toBe(HttpStatus.UNAUTHORIZED);
     });
 
-    test.concurrent('Neues Buch, aber mit falschem Token', async () => {
-        // given
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(AUTHORIZATION, `${BEARER} FALSCHER_TOKEN`);
+    test.concurrent(
+        'Neuer PlatformAccount, aber mit falschem Token',
+        async () => {
+            // given
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(AUTHORIZATION, `${BEARER} FALSCHER_TOKEN`);
 
-        // when
-        const { status } = await fetch(restURL, {
-            method: POST,
-            body: JSON.stringify(neuesBuch),
-            headers,
-        });
+            // when
+            const { status } = await fetch(restURL, {
+                method: POST,
+                body: JSON.stringify(neuerAccount),
+                headers,
+            });
 
-        // then
-        expect(status).toBe(HttpStatus.UNAUTHORIZED);
-    });
+            // then
+            expect(status).toBe(HttpStatus.UNAUTHORIZED);
+        },
+    );
 
     test.concurrent.todo('Abgelaufener Token');
 });

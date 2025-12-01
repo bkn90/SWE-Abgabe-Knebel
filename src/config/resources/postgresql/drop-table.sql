@@ -17,14 +17,8 @@
 -- docker compose exec db bash
 -- psql --dbname=buch --username=buch --file=/sql/drop-table.sql
 
-set search_path to 'buch';
+SET search_path TO plattform_account, public;
 
--- https://www.postgresql.org/docs/current/sql-droptable.html
-
-DROP TABLE IF EXISTS buch_file CASCADE;
-DROP TABLE IF EXISTS abbildung CASCADE;
-DROP TABLE IF EXISTS titel CASCADE;
-DROP TABLE IF EXISTS buch CASCADE;
-
--- https://www.postgresql.org/docs/current/sql-droptype.html
-DROP TYPE IF EXISTS buchart;
+DROP TABLE IF EXISTS module_subscription CASCADE;
+DROP TABLE IF EXISTS billing_account     CASCADE;
+DROP TABLE IF EXISTS platform_account    CASCADE;

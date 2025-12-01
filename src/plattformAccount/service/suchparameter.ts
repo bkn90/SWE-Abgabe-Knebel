@@ -1,4 +1,4 @@
-// Copyright (C) 2023 - present Juergen Zimmermann, Hochschule Karlsruhe
+// Copyright (C) 2016 - present Juergen Zimmermann, Hochschule Karlsruhe
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -14,25 +14,22 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Das Modul besteht aus der Entity-Klasse.
+ * Das Modul besteht aus Typdefinitionen für die Suche in `PlatformAccountService`.
  * @packageDocumentation
  */
 
-/* eslint-disable @typescript-eslint/no-magic-numbers */
+// Typdefinition für `find`
+export type Suchparameter = {
+    readonly displayName?: string;
+    readonly ownerEmail?: string;
+    readonly createdAt?: string;
+    readonly updatedAt?: string;
+};
 
-import { ApiProperty } from '@nestjs/swagger';
-import { MaxLength } from 'class-validator';
-
-/**
- * Entity-Klasse für Abbildung.
- */
-export class AbbildungDTO {
-    @MaxLength(32)
-    @ApiProperty({ example: 'Die Beschriftung', type: String })
-    readonly beschriftung!: string;
-
-    @MaxLength(16)
-    @ApiProperty({ example: 'image/png', type: String })
-    readonly contentType!: string;
-}
-/* eslint-enable @typescript-eslint/no-magic-numbers */
+// gueltige Namen fuer die Suchparameter
+export const suchparameterNamen = [
+    'displayName',
+    'ownerEmail',
+    'createdAt',
+    'updatedAt',
+];

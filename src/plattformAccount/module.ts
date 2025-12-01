@@ -16,12 +16,12 @@
 import { Module } from '@nestjs/common';
 import { MailModule } from '../mail/module.js';
 import { KeycloakModule } from '../security/keycloak/module.js';
-import { BuchController } from './controller/buch-controller.js';
-import { BuchWriteController } from './controller/buch-write-controller.js';
-import { BuchMutationResolver } from './resolver/mutation.js';
-import { BuchQueryResolver } from './resolver/query.js';
-import { BuchService } from './service/buch-service.js';
-import { BuchWriteService } from './service/buch-write-service.js';
+import { PlatformAccountController } from './controller/plattformAccount-controller.js';
+import { PlatformAccountWriteController } from './controller/plattformAccount-write-controller.js';
+import { PlatformAccountMutationResolver } from './resolver/mutation.js';
+import { PlatformAccountQueryResolver } from './resolver/query.js';
+import { PlatformAccountService } from './service/plattformAccount-service.js';
+import { PlatformAccountWriteService } from './service/plattformAccount-write-service.js';
 import { PrismaService } from './service/prisma-service.js';
 import { WhereBuilder } from './service/where-builder.js';
 
@@ -37,17 +37,17 @@ import { WhereBuilder } from './service/where-builder.js';
  */
 @Module({
     imports: [KeycloakModule, MailModule],
-    controllers: [BuchController, BuchWriteController],
+    controllers: [PlatformAccountController, PlatformAccountWriteController],
     // Provider sind z.B. Service-Klassen fuer DI
     providers: [
-        BuchService,
-        BuchWriteService,
-        BuchQueryResolver,
-        BuchMutationResolver,
+        PlatformAccountService,
+        PlatformAccountWriteService,
+        PlatformAccountQueryResolver,
+        PlatformAccountMutationResolver,
         PrismaService,
         WhereBuilder,
     ],
     // Export der Provider fuer DI in anderen Modulen
-    exports: [BuchService, BuchWriteService],
+    exports: [PlatformAccountService, PlatformAccountWriteService],
 })
-export class BuchModule {}
+export class PlatformAccountModule {}

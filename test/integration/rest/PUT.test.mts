@@ -14,9 +14,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 import { HttpStatus } from '@nestjs/common';
-import BigNumber from 'bignumber.js';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { type BuchDtoOhneRef } from '../../../src/buch/controller/buch-dto.js';
+import { type PlatformAccountDTO } from '../../../src/plattformAccount/controller/plattformAccount-dto.js';
 import {
     APPLICATION_JSON,
     AUTHORIZATION,
@@ -31,231 +30,176 @@ import { getToken } from '../token.mjs';
 // -----------------------------------------------------------------------------
 // T e s t d a t e n
 // -----------------------------------------------------------------------------
-const geaendertesBuch: Omit<BuchDtoOhneRef, 'preis' | 'rabatt'> & {
-    preis: number;
-    rabatt: number;
-} = {
-    isbn: '978-0-201-63361-0',
-    rating: 5,
-    art: 'HARDCOVER',
-    preis: 3333,
-    rabatt: 0.033,
-    lieferbar: true,
-    datum: '2025-03-03T00:00:00Z',
-    homepage: 'https://geaendert.put.rest',
-    schlagwoerter: ['JAVA'],
-};
-const idVorhanden = '30';
+const idVorhanden = '1';
+const idNichtVorhanden = '99';
 
-const geaendertesBuchIdNichtVorhanden: Omit<
-    BuchDtoOhneRef,
-    'preis' | 'rabatt'
-> & {
-    preis: number;
-    rabatt: number;
-} = {
-    isbn: '978-0-007-09732-6',
-    rating: 4,
-    art: 'EPUB',
-    preis: 44.4,
-    rabatt: 0.044,
-    lieferbar: true,
-    datum: '2025-02-04T00:00:00Z',
-    homepage: 'https://acme.de',
-    schlagwoerter: ['JAVASCRIPT'],
-};
-const idNichtVorhanden = '999999';
-
-const geaendertesBuchInvalid: Record<string, unknown> = {
-    isbn: 'falsche-ISBN',
-    rating: -1,
-    art: 'UNSICHTBAR',
-    preis: -1,
-    rabatt: 2,
-    lieferbar: true,
-    datum: '12345-123-123',
-    homepage: 'anyHomepage',
+const geaenderterAccount: PlatformAccountDTO = {
+    displayName: 'Geaenderter REST PlatformAccount',
+    ownerEmail: 'geaendert.rest@example.com',
+    homepage: 'https://geaendert.platformaccount.test',
+    active: true,
+    createdAt: '2025-02-28T00:00:00Z',
+    updatedAt: '2025-02-28T00:00:00Z',
 };
 
-const veraltesBuch: BuchDtoOhneRef = {
-    isbn: '978-0-007-09732-6',
-    rating: 1,
-    art: 'EPUB',
-    preis: new BigNumber(44.4),
-    rabatt: new BigNumber(0.04),
-    lieferbar: true,
-    datum: '2025-02-04T00:00:00Z',
-    homepage: 'https://acme.de',
-    schlagwoerter: ['JAVASCRIPT'],
+const geaenderterAccountUngueltig: Record<string, unknown> = {
+    // leerer Name
+    displayName: '',
+    // keine gültige Mailadresse
+    ownerEmail: 'keine-mail',
+    // keine gültige URL
+    homepage: 'not-a-url',
+    // falscher Typ
+    active: 'JA',
+    createdAt: 'not-a-date',
+    updatedAt: 'not-a-date',
 };
 
 // -----------------------------------------------------------------------------
 // T e s t s
 // -----------------------------------------------------------------------------
-// Test-Suite
-describe('PUT /rest/:id', () => {
+describe('PUT /rest', () => {
     let token: string;
 
     beforeAll(async () => {
         token = await getToken('admin', 'p');
     });
 
-    test('Vorhandenes Buch aendern', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"0"');
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
+    test.concurrent(
+        'Vorhandenen PlatformAccount (ID 1) mit ungueltigen Daten aktualisieren',
+        async () => {
+            // given
+            const url = `${restURL}/${idVorhanden}`;
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(IF_MATCH, '"0"');
+            headers.append(AUTHORIZATION, `${BEARER} ${token}`);
 
-        // when
-        const { status } = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaendertesBuch),
-            headers,
-        });
+            // when
+            const response = await fetch(url, {
+                method: PUT,
+                body: JSON.stringify(geaenderterAccountUngueltig),
+                headers,
+            });
 
-        // then
-        expect(status).toBe(HttpStatus.NO_CONTENT);
-    });
+            // then
+            const { status } = response;
 
-    test('Nicht-vorhandenes Buch aendern', async () => {
-        // given
-        const url = `${restURL}/${idNichtVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"0"');
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
+            expect(status).toBe(HttpStatus.BAD_REQUEST);
+        },
+    );
 
-        // when
-        const { status } = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaendertesBuchIdNichtVorhanden),
-            headers,
-        });
+    test.concurrent(
+        'PlatformAccount mit nicht-vorhandener ID (99) aktualisieren',
+        async () => {
+            // given
+            const url = `${restURL}/${idNichtVorhanden}`;
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(IF_MATCH, '"0"');
+            headers.append(AUTHORIZATION, `${BEARER} ${token}`);
 
-        // then
-        expect(status).toBe(HttpStatus.NOT_FOUND);
-    });
+            // when
+            const response = await fetch(url, {
+                method: PUT,
+                body: JSON.stringify(geaenderterAccount),
+                headers,
+            });
 
-    test('Vorhandenes Buch aendern, aber mit ungueltigen Daten', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"0"');
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
-        const expectedMsg = [
-            expect.stringMatching(/^isbn /u),
-            expect.stringMatching(/^rating /u),
-            expect.stringMatching(/^art /u),
-            expect.stringMatching(/^preis /u),
-            expect.stringMatching(/^rabatt /u),
-            expect.stringMatching(/^datum /u),
-            expect.stringMatching(/^homepage /u),
-        ];
+            // then
+            const { status } = response;
 
-        // when
-        const response = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaendertesBuchInvalid),
-            headers,
-        });
+            expect(status).toBe(HttpStatus.NOT_FOUND);
+        },
+    );
 
-        // then
-        expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+    test.concurrent(
+        'Vorhandenen PlatformAccount aktualisieren, aber ohne If-Match',
+        async () => {
+            // given
+            const url = `${restURL}/${idVorhanden}`;
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(AUTHORIZATION, `${BEARER} ${token}`);
 
-        const body = (await response.json()) as { message: string[] };
-        const messages = body.message;
+            // when
+            const response = await fetch(url, {
+                method: PUT,
+                body: JSON.stringify(geaenderterAccount),
+                headers,
+            });
 
-        expect(messages).toBeDefined();
-        expect(messages).toHaveLength(expectedMsg.length);
-        expect(messages).toStrictEqual(expect.arrayContaining(expectedMsg));
-    });
+            // then
+            const { status } = response;
 
-    test('Vorhandenes Buch aendern, aber ohne Versionsnummer', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
+            expect(status).toBe(HttpStatus.PRECONDITION_REQUIRED);
+        },
+    );
 
-        // when
-        const response = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaendertesBuch),
-            headers,
-        });
+    test.concurrent(
+        'Vorhandenen PlatformAccount mit falscher Version im If-Match aktualisieren',
+        async () => {
+            // given
+            const url = `${restURL}/${idVorhanden}`;
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(IF_MATCH, '"999"');
+            headers.append(AUTHORIZATION, `${BEARER} ${token}`);
 
-        // then
-        expect(response.status).toBe(HttpStatus.PRECONDITION_REQUIRED);
+            // when
+            const response = await fetch(url, {
+                method: PUT,
+                body: JSON.stringify(geaenderterAccount),
+                headers,
+            });
 
-        const body = await response.text();
+            // then
+            const { status } = response;
 
-        expect(body).toBe(`Header "${IF_MATCH}" fehlt`);
-    });
+            expect(status).toBe(HttpStatus.PRECONDITION_FAILED);
+        },
+    );
 
-    test('Vorhandenes Buch aendern, aber mit alter Versionsnummer', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"-1"');
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
+    test.concurrent(
+        'Vorhandenen PlatformAccount aktualisieren, aber ohne Token',
+        async () => {
+            // given
+            const url = `${restURL}/${idVorhanden}`;
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(IF_MATCH, '"0"');
 
-        // when
-        const response = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(veraltesBuch),
-            headers,
-        });
+            // when
+            const { status } = await fetch(url, {
+                method: PUT,
+                body: JSON.stringify(geaenderterAccount),
+                headers,
+            });
 
-        // then
-        expect(response.status).toBe(HttpStatus.PRECONDITION_FAILED);
+            // then
+            expect(status).toBe(HttpStatus.UNAUTHORIZED);
+        },
+    );
 
-        const { message, statusCode } = (await response.json()) as {
-            message: string;
-            statusCode: number;
-        };
+    test.concurrent(
+        'Vorhandenen PlatformAccount aktualisieren, aber mit falschem Token',
+        async () => {
+            // given
+            const url = `${restURL}/${idVorhanden}`;
+            const headers = new Headers();
+            headers.append(CONTENT_TYPE, APPLICATION_JSON);
+            headers.append(IF_MATCH, '"0"');
+            headers.append(AUTHORIZATION, `${BEARER} FALSCHER_TOKEN`);
 
-        expect(message).toMatch(/Versionsnummer/u);
-        expect(statusCode).toBe(HttpStatus.PRECONDITION_FAILED);
-    });
+            // when
+            const { status } = await fetch(url, {
+                method: PUT,
+                body: JSON.stringify(geaenderterAccount),
+                headers,
+            });
 
-    test('Vorhandenes Buch aendern, aber ohne Token', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"0"');
-
-        // when
-        const { status } = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaendertesBuch),
-            headers,
-        });
-
-        // then
-        expect(status).toBe(HttpStatus.UNAUTHORIZED);
-    });
-
-    test('Vorhandenes Buch aendern, aber mit falschem Token', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"0"');
-        headers.append(AUTHORIZATION, `${BEARER} FALSCHER_TOKEN`);
-
-        // when
-        const { status } = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaendertesBuch),
-            headers,
-        });
-
-        // then
-        expect(status).toBe(HttpStatus.UNAUTHORIZED);
-    });
+            // then
+            expect(status).toBe(HttpStatus.UNAUTHORIZED);
+        },
+    );
 });

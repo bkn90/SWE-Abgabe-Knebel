@@ -22,19 +22,19 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { AdminModule } from './admin/module.js';
-import { BuchModule } from './buch/module.js';
-import { BuchController } from './buch/controller/buch-controller.js';
-import { BuchWriteController } from './buch/controller/buch-write-controller.js';
 import { DevModule } from './config/dev/module.js';
 import { graphQlModuleOptions } from './config/graphql.js';
 import { LoggerModule } from './logger/module.js';
 import { RequestLoggerMiddleware } from './logger/request-logger.js';
+import { PlatformAccountController } from './plattformAccount/controller/plattformAccount-controller.js';
+import { PlatformAccountWriteController } from './plattformAccount/controller/plattformAccount-write-controller.js';
+import { PlatformAccountModule } from './plattformAccount/module.js';
 import { KeycloakModule } from './security/keycloak/module.js';
 
 @Module({
     imports: [
         AdminModule,
-        BuchModule,
+        PlatformAccountModule,
         // Umgebungsvariable DATABASE_URL fuer PrismaPg
         ConfigModule,
         DevModule,
@@ -47,6 +47,11 @@ export class AppModule implements NestModule {
     configure(consumer: MiddlewareConsumer) {
         consumer
             .apply(RequestLoggerMiddleware)
-            .forRoutes(BuchController, BuchWriteController, 'auth', 'graphql');
+            .forRoutes(
+                PlatformAccountController,
+                PlatformAccountWriteController,
+                'auth',
+                'graphql',
+            );
     }
 }
