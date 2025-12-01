@@ -17,9 +17,18 @@
 -- docker compose exec db bash
 -- psql --dbname=buch --username=postgres --file=/sql/copy-csv.sql
 
-SET search_path TO buch;
+SET search_path TO plattform_account, public;
 
--- https://www.postgresql.org/docs/current/sql-copy.html
-COPY buch FROM '/csv/buch.csv' (FORMAT csv, DELIMITER ';', HEADER true);
-COPY titel FROM '/csv/titel.csv' (FORMAT csv, DELIMITER ';', HEADER true);
-COPY abbildung FROM '/csv/abbildung.csv' (FORMAT csv, DELIMITER ';', HEADER true);
+COPY platform_account    (id, display_name, owner_email, created_at, updated_at)
+FROM '/csv/platform_account.csv' (FORMAT csv, DELIMITER ';', HEADER true);
+
+COPY billing_account     (account_id, vat_id, iban, invoice_email)
+FROM '/csv/billing_account.csv' (FORMAT csv, DELIMITER ';', HEADER true);
+
+COPY module_subscription (subscription_id, account_id, module_code, started_at, ends_at)
+FROM '/csv/module_subscription.csv' (FORMAT csv, DELIMITER ';', HEADER true);
+
+SELECT setval(
+  pg_get_serial_sequence('plattform_account.platform_account', 'id'),
+  (SELECT MAX(id) FROM plattform_account.platform_account)
+);

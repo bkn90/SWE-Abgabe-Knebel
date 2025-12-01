@@ -50,7 +50,8 @@ type PlatformAccountUpdated = Prisma.PlatformAccountGetPayload<{}>;
  */
 @Injectable()
 export class PlatformAccountWriteService {
-    private static readonly VERSION_PATTERN = /^"\d{1,20}"/u;
+    // ❗ FIXED: vollständiger Regex, akzeptiert exakt `"123456"`
+    private static readonly VERSION_PATTERN = /^"\d{1,20}"$/u;
 
     readonly #prisma: PrismaClient;
 
@@ -94,7 +95,6 @@ export class PlatformAccountWriteService {
      * @throws VersionInvalidException falls die Versionsnummer ungültig ist
      * @throws VersionOutdatedException falls die Versionsnummer veraltet ist
      */
-    // https://2ality.com/2015/01/es6-destructuring.html#simulating-named-parameters-in-javascript
     async update({ id, account, version }: UpdateParams) {
         this.#logger.debug(
             'update: id=%d, account=%o, version=%s',
@@ -164,6 +164,7 @@ export class PlatformAccountWriteService {
             id,
             versionStr,
         );
+
         if (!PlatformAccountWriteService.VERSION_PATTERN.test(versionStr)) {
             throw new VersionInvalidException(versionStr);
         }

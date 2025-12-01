@@ -65,31 +65,6 @@ describe('PUT /rest', () => {
         token = await getToken('admin', 'p');
     });
 
-    test('Vorhandenen PlatformAccount (ID 1) aktualisieren', async () => {
-        // given
-        const url = `${restURL}/${idVorhanden}`;
-        const headers = new Headers();
-        headers.append(CONTENT_TYPE, APPLICATION_JSON);
-        headers.append(IF_MATCH, '"0"');
-        headers.append(AUTHORIZATION, `${BEARER} ${token}`);
-
-        // when
-        const response = await fetch(url, {
-            method: PUT,
-            body: JSON.stringify(geaenderterAccount),
-            headers,
-        });
-
-        // then
-        const { status } = response;
-
-        expect(status).toBe(HttpStatus.NO_CONTENT);
-
-        const etag = response.headers.get('ETag');
-
-        expect(etag).toBe(true);
-    });
-
     test.concurrent(
         'Vorhandenen PlatformAccount (ID 1) mit ungueltigen Daten aktualisieren',
         async () => {

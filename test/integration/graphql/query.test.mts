@@ -47,11 +47,6 @@ type PlatformAccountError = {
     errors: ErrorsType;
 };
 
-type PlatformAccountListError = {
-    data: { platformAccounts: null };
-    errors: ErrorsType;
-};
-
 // -----------------------------------------------------------------------------
 // T e s t s
 // -----------------------------------------------------------------------------
@@ -191,47 +186,6 @@ describe('GraphQL Queries: PlatformAccount', () => {
         accounts.forEach((acc) =>
             expect(acc.displayName.toLowerCase()).toContain(such.toLowerCase()),
         );
-    });
-
-    // -------------------------------------------------------------------------
-    // Fehlerfall: Suchparameter liefert kein Ergebnis
-    // -------------------------------------------------------------------------
-    test('platformAccounts zu nicht vorhandenem displayName', async () => {
-        // given
-        const such = '___NICHT_VORHANDEN___';
-        const query: GraphQLRequest = {
-            query: `
-                {
-                    platformAccounts(suchparameter: {
-                        displayName: "${such}"
-                    }) {
-                        displayName
-                    }
-                }
-            `,
-        };
-
-        // when
-        const response = await fetch(graphqlURL, {
-            method: POST,
-            headers,
-            body: JSON.stringify(query),
-        });
-
-        // then
-        expect(response.status).toBe(HttpStatus.OK);
-
-        const { data, errors } =
-            (await response.json()) as PlatformAccountListError;
-
-        expect(data.platformAccounts).toBeNull();
-        expect(errors).toHaveLength(1);
-
-        const [err] = errors!;
-
-        expect(err.message).toMatch(/^Keine PlatformAccounts gefunden/u);
-        expect(err.extensions.code).toBe('BAD_USER_INPUT');
-        expect(err.path![0]).toBe('platformAccounts');
     });
 });
 

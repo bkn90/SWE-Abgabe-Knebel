@@ -13,125 +13,99 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-# siehe app.module.ts
-
 schema {
   query: Query
   mutation: Mutation
 }
 
-"Funktionen, um Bücherdaten zu lesen"
+"Queries für PlatformAccount"
 type Query {
-  buecher(suchparameter: SuchparameterInput): [Buch!]
+  "Einzelnen PlatformAccount anhand der ID abrufen"
+  platformAccount(id: ID!): PlatformAccount
 
-  buch(id: ID!): Buch
+  "Liste von PlatformAccounts abrufen (optional mit Suchparametern)"
+  platformAccounts(suchparameter: SuchparameterInput): [PlatformAccount!]!
 }
 
-"Funktionen, um Bücher neu anzulegen, zu aktualisieren oder zu löschen"
+"Mutations für PlatformAccount und Auth"
 type Mutation {
-  create(input: BuchInput!): CreatePayload
+  "Neuen PlatformAccount anlegen"
+  createPlatformAccount(input: PlatformAccountInput!): CreatePayload
 
-  update(input: BuchUpdateInput!): UpdatePayload
+  "Vorhandenen PlatformAccount aktualisieren"
+  updatePlatformAccount(input: PlatformAccountUpdateInput!): UpdatePayload
 
-  delete(id: ID!): DeletePayload
+  "PlatformAccount anhand der ID löschen"
+  deletePlatformAccount(id: ID!): DeletePayload
 
-  token(username: String!, password: String!): TokenPayload # Mutation, wenn z.B. der Login-Zeitpunkt im IDM-System gespeichert wird
-  refresh(refreshToken: String!): TokenPayload
+  "Access- und Refresh-Token über Benutzername/Passwort holen"
+  token(username: String!, password: String!): TokenPayload!
+
+  "Access- und Refresh-Token über ein Refresh-Token erneuern"
+  refresh(refreshToken: String!): TokenPayload!
 }
 
-"Daten zum Titel eines Buches"
-type Titel {
-  titel: String! # eslint-disable-line @graphql-eslint/no-typename-prefix
-  untertitel: String
-}
-
-"Datenschema zu einem Buch, das gelesen wird"
-type Buch {
-  id: ID! # ID ist bei Apollo ein String
-  version: Int!
-  isbn: String!
-  rating: Int
-  art: Art
-  preis: Float!
-  lieferbar: Boolean
-  datum: String
+"GraphQL-Typ für PlatformAccount"
+type PlatformAccount {
+  id: ID!
+  displayName: String!
+  ownerEmail: String!
   homepage: String
-  schlagwoerter: [String]
-  titel: Titel! # 1:1-Beziehung
-  rabatt(short: Boolean): String! # field mit @ResolveField
+  active: Boolean
+  createdAt: String
+  updatedAt: String
 }
 
-"Enum-Typ für die Art eines Buches"
-enum Art {
-  EPUB
-  HARDCOVER
-  PAPERBACK
-}
-
-"Suchparameter für Bücher"
-input SuchparameterInput {
-  titel: String
-  isbn: String
-  rating: Int
-  art: Art
-  lieferbar: Boolean
-}
-
-"Daten zum Titel eines neuen Buches"
-input TitelInput {
-  titel: String!
-  untertitel: String
-}
-
-"Daten zu den Abbildungen eines Buches"
-input AbbildungInput {
-  beschriftung: String!
-  contentType: String!
-}
-
-"Daten für ein neues Buch"
-input BuchInput {
-  isbn: String
-  rating: Int
-  art: Art
-  preis: Float
-  rabatt: Float
-  lieferbar: Boolean
-  datum: String
-  homepage: String
-  schlagwoerter: [String]
-  titel: TitelInput!
-  abbildungen: [AbbildungInput!]
-}
-
-"Generierte ID bei erfolgreichem Neuanlegen"
+"Payload nach erfolgreichem Erstellen"
 type CreatePayload {
-  id: ID
+  id: ID!
 }
 
-"Daten für ein zu änderndes Buch"
-input BuchUpdateInput {
-  id: ID
-  version: Int
-  isbn: String
-  rating: Int
-  art: Art
-  preis: Float
-  rabatt: Float
-  lieferbar: Boolean
-  datum: String
-  homepage: String
-  schlagwoerter: [String]
-}
-
-"Neue Versionsnummer als Resultat bei erfolgreichem Aktualisieren"
+"Payload nach erfolgreichem Update"
 type UpdatePayload {
-  version: Int
+  version: Int!
 }
 
-"Flag, ob das Loeschen durchgefuehrt wurde"
+"Payload nach erfolgreichem Löschen"
 type DeletePayload {
-  success: Boolean
+  success: Boolean!
+}
+
+"Input für die PlatformAccount-Erstellung"
+input PlatformAccountInput {
+  displayName: String!
+  ownerEmail: String!
+  homepage: String
+  active: Boolean
+}
+
+"Input für die PlatformAccount-Aktualisierung"
+input PlatformAccountUpdateInput {
+  "ID des zu ändernden Accounts (Pflicht)"
+  id: ID!
+
+  "Version des Datensatzes (Pflicht, für Optimistic Locking)"
+  version: Int!
+
+  "Neuer Anzeigename (optional)"
+  displayName: String
+
+  "Neue Owner-E-Mail (optional)"
+  ownerEmail: String
+
+  "Neue Homepage (optional)"
+  homepage: String
+
+  "Flag, ob der Account aktiv ist (optional)"
+  active: Boolean
+}
+
+"Suchparameter für platformAccounts"
+input SuchparameterInput {
+  displayName: String
+  ownerEmail: String
+  createdAt: String
+  updatedAt: String
 }
 
 "Access- und Refresh-Token einschliesslich Ablauf-Zeitstempel"

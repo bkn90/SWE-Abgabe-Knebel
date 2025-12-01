@@ -28,13 +28,13 @@ import { LoggerModule } from './logger/module.js';
 import { RequestLoggerMiddleware } from './logger/request-logger.js';
 import { PlatformAccountController } from './plattformAccount/controller/plattformAccount-controller.js';
 import { PlatformAccountWriteController } from './plattformAccount/controller/plattformAccount-write-controller.js';
-import { BuchModule } from './plattformAccount/module.js';
+import { PlatformAccountModule } from './plattformAccount/module.js';
 import { KeycloakModule } from './security/keycloak/module.js';
 
 @Module({
     imports: [
         AdminModule,
-        BuchModule,
+        PlatformAccountModule,
         // Umgebungsvariable DATABASE_URL fuer PrismaPg
         ConfigModule,
         DevModule,

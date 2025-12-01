@@ -14,6 +14,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 // eslint-disable-next-line max-classes-per-file
+
 import { UseFilters, UseGuards, UseInterceptors } from '@nestjs/common';
 import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import { IsInt, IsNumberString, Min } from 'class-validator';
@@ -77,10 +78,10 @@ export class PlatformAccountMutationResolver {
         this.#service = service;
     }
 
-    @Mutation()
+    @Mutation('createPlatformAccount')
     @Roles('admin', 'user')
     async create(@Args('input') accountDTO: PlatformAccountDTO) {
-        this.#logger.debug('create: accountDTO=%o', accountDTO);
+        this.#logger.debug('createPlatformAccount: accountDTO=%o', accountDTO);
 
         const account = this.#dtoToCreate(accountDTO);
         const id = await this.#service.create(account);
@@ -89,10 +90,10 @@ export class PlatformAccountMutationResolver {
         return payload;
     }
 
-    @Mutation()
+    @Mutation('updatePlatformAccount')
     @Roles('admin', 'user')
     async update(@Args('input') accountDTO: PlatformAccountUpdateDTO) {
-        this.#logger.debug('update: accountDTO=%o', accountDTO);
+        this.#logger.debug('updatePlatformAccount: accountDTO=%o', accountDTO);
 
         const account = this.#dtoToUpdate(accountDTO);
         const versionStr = `"${accountDTO.version.toString()}"`;
@@ -110,11 +111,11 @@ export class PlatformAccountMutationResolver {
         return payload;
     }
 
-    @Mutation()
+    @Mutation('deletePlatformAccount')
     @Roles('admin')
     async delete(@Args() id: IdInput) {
         const idValue = id.id;
-        this.#logger.debug('delete: idValue=%s', idValue);
+        this.#logger.debug('deletePlatformAccount: idValue=%s', idValue);
         await this.#service.delete(Number(idValue));
         const payload: DeletePayload = { success: true };
         return payload;

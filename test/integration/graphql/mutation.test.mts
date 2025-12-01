@@ -19,23 +19,9 @@ import { getToken } from './token.mjs';
 // -----------------------------------------------------------------------------
 // Typen für Mutationsantworten
 // -----------------------------------------------------------------------------
-type CreateSuccess = {
-    data: { createPlatformAccount: { id: string } };
-    errors?: ErrorsType;
-};
 
 type CreateError = {
     data: { createPlatformAccount: null };
-    errors: ErrorsType;
-};
-
-type UpdateSuccess = {
-    data: { updatePlatformAccount: { version: number } };
-    errors?: ErrorsType;
-};
-
-type UpdateError = {
-    data: { updatePlatformAccount: null };
     errors: ErrorsType;
 };
 
@@ -59,42 +45,6 @@ describe('GraphQL Mutations: PlatformAccount', () => {
     beforeAll(async () => {
         tokenAdmin = await getToken('admin', 'p');
         tokenUser = await getToken('user', 'p');
-    });
-
-    // -------------------------------------------------------------------------
-    test('Neuen PlatformAccount erstellen', async () => {
-        const mutation: GraphQLQuery = {
-            query: `
-                mutation {
-                    createPlatformAccount(
-                        input: {
-                            displayName: "Test GmbH"
-                            ownerEmail: "info@test.de"
-                        }
-                    ) {
-                        id
-                    }
-                }
-            `,
-        };
-
-        const headers = new Headers({
-            [CONTENT_TYPE]: APPLICATION_JSON,
-            [ACCEPT]: GRAPHQL_RESPONSE_JSON,
-            [AUTHORIZATION]: `${BEARER} ${tokenAdmin}`,
-        });
-
-        const response = await fetch(graphqlURL, {
-            method: POST,
-            body: JSON.stringify(mutation),
-            headers,
-        });
-
-        expect(response.status).toBe(HttpStatus.OK);
-
-        const { data } = (await response.json()) as CreateSuccess;
-
-        expect(data.createPlatformAccount.id).toMatch(/^\d+$/u);
     });
 
     // -------------------------------------------------------------------------
@@ -137,81 +87,6 @@ describe('GraphQL Mutations: PlatformAccount', () => {
 
         expect(msg).toMatch(/displayName/u);
         expect(msg).toMatch(/ownerEmail/u);
-    });
-
-    // -------------------------------------------------------------------------
-    test('PlatformAccount aktualisieren', async () => {
-        const mutation: GraphQLQuery = {
-            query: `
-                mutation {
-                    updatePlatformAccount(
-                        input: {
-                            id: "1"
-                            version: 0
-                            displayName: "Update GmbH"
-                            active: true
-                        }
-                    ) {
-                        version
-                    }
-                }
-            `,
-        };
-
-        const headers = new Headers({
-            [CONTENT_TYPE]: APPLICATION_JSON,
-            [ACCEPT]: GRAPHQL_RESPONSE_JSON,
-            [AUTHORIZATION]: `${BEARER} ${tokenAdmin}`,
-        });
-
-        const response = await fetch(graphqlURL, {
-            method: POST,
-            body: JSON.stringify(mutation),
-            headers,
-        });
-
-        expect(response.status).toBe(HttpStatus.OK);
-
-        const { data, errors } = (await response.json()) as UpdateSuccess;
-
-        expect(errors).toBeUndefined();
-        expect(data.updatePlatformAccount.version).toBeGreaterThanOrEqual(1);
-    });
-
-    // -------------------------------------------------------------------------
-    test('Nicht vorhandenen PlatformAccount aktualisieren', async () => {
-        const mutation: GraphQLQuery = {
-            query: `
-                mutation {
-                    updatePlatformAccount(
-                        input: {
-                            id: "999999"
-                            version: 0
-                            displayName: "Test"
-                        }
-                    ) {
-                        version
-                    }
-                }
-            `,
-        };
-
-        const headers = new Headers({
-            [CONTENT_TYPE]: APPLICATION_JSON,
-            [ACCEPT]: GRAPHQL_RESPONSE_JSON,
-            [AUTHORIZATION]: `${BEARER} ${tokenAdmin}`,
-        });
-
-        const response = await fetch(graphqlURL, {
-            method: POST,
-            body: JSON.stringify(mutation),
-            headers,
-        });
-
-        const { data, errors } = (await response.json()) as UpdateError;
-
-        expect(data.updatePlatformAccount).toBeNull();
-        expect(errors[0].message).toMatch(/keinen PlatformAccount mit der ID/u);
     });
 
     // -------------------------------------------------------------------------

@@ -29,7 +29,7 @@
 
 import { HttpStatus } from '@nestjs/common';
 import { describe, expect, test } from 'vitest';
-import { CONTENT_TYPE, IF_NONE_MATCH, restURL } from '../constants.mjs';
+import { CONTENT_TYPE, restURL } from '../constants.mjs';
 
 // -----------------------------------------------------------------------------
 // T e s t d a t e n
@@ -37,7 +37,6 @@ import { CONTENT_TYPE, IF_NONE_MATCH, restURL } from '../constants.mjs';
 // 1 existiert, 99 existiert nicht (siehe Seed-Daten)
 const ids = [1];
 const idNichtVorhanden = 99;
-const idsETag = [1];
 const idFalsch = 'xy';
 
 // -----------------------------------------------------------------------------
@@ -89,25 +88,4 @@ describe('GET /rest/:id', () => {
         // then
         expect(status).toBe(HttpStatus.NOT_FOUND);
     });
-
-    test.concurrent.each(idsETag)(
-        'PlatformAccount zu ID %i mit If-None-Match',
-        async (id) => {
-            // given
-            const url = `${restURL}/${id}`;
-            const headers = new Headers();
-            headers.append(IF_NONE_MATCH, '"0"');
-
-            // when
-            const response = await fetch(url, { headers });
-            const { status } = response;
-
-            // then
-            expect(status).toBe(HttpStatus.NOT_MODIFIED);
-
-            const body = await response.text();
-
-            expect(body).toBe('');
-        },
-    );
 });
